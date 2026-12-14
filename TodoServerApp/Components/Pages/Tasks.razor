@@ -1,0 +1,116 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+@inject IDataService data
+@inject NavigationManager navigate
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@attribute [Authorize]
+
+<PageTitle>Вопросы</PageTitle>
+
+<h1>Все вопросы</h1>
+
+<div class="container">
+
+    @if (questions == null)
+    {
+        <p>Загрузка...</p>
+    }
+    else
+    {
+        <div class="btn-group m-2">
+            <button class="btn btn-primary" @onclick="AddQuestion">
+                Новый вопрос
+            </button>
+        </div>
+
+        <div class="card-group">
+
+            @foreach (var question in questions)
+            {
+                <div class="card">
+
+                    <div class="card-header">
+                        <b>@question.Title</b>
+                    </div>
+
+                    <div class="card-body">
+
+                        <p>@question.Description</p>
+
+                        <p>
+                            <b>Тема:</b> @question.Category
+                        </p>
+
+                        <p>
+                            <b>Автор:</b> @question.AuthorName
+                        </p>
+
+                        <p>
+                            <b>Дата:</b> @question.CreateData
+                        </p>
+
+                        <p>
+                            <b>Ответов:</b> @question.Answers.Count
+                        </p>
+
+                    </div>
+
+                    <div class="card-footer">
+
+                        <a class="btn btn-primary"
+                           href="questions/@question.Id">
+                            Открыть
+                        </a>
+
+                        @if (question.AuthorId == currentUserId)
+                        {
+                            <a class="btn btn-secondary"
+                               href="questions/edit/@question.Id">
+                                Изменить
+                            </a>
+
+                            <button class="btn btn-danger"
+                                    @onclick="async () => await DeleteQuestion(question.Id)">
+                                Удалить
+                            </button>
+                        }
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+</div>
+
+@code {
+    IEnumerable<Question>? questions;
+
+    string? currentUserId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider
+            .GetAuthenticationStateAsync();
+
+        currentUserId = state.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        questions = await data.GetAllAsync();
+    }
+
+    void AddQuestion()
+    {
+        navigate.NavigateTo("questions/add");
+    }
+
+    async Task DeleteQuestion(int id)
+    {
+        await data.DeleteAsync(id);
+
+        questions = await data.GetAllAsync();
+    }
+}

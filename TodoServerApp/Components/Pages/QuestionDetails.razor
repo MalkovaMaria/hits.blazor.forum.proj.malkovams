@@ -1,0 +1,130 @@
+﻿@page "/questions/{Id:int}"
+@rendermode InteractiveServer
+
+@inject IDataService data
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@attribute [Authorize]
+
+<PageTitle>Обсуждение</PageTitle>
+
+<h1>Обсуждение вопроса</h1>
+
+@if (question == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="card">
+
+        <div class="card-header">
+            <b>@question.Title</b>
+        </div>
+
+        <div class="card-body">
+
+            <p>@question.Description</p>
+
+            <p>
+                <b>Тема:</b> @question.Category
+            </p>
+
+            <p>
+                <b>Автор:</b> @question.AuthorName
+            </p>
+
+            <p>
+                <b>Дата:</b> @question.CreateData
+            </p>
+
+        </div>
+
+    </div>
+
+    <h2 class="mt-4">Ответы</h2>
+
+    <div class="card-group">
+
+        @foreach (var answer in question.Answers)
+        {
+            <div class="card">
+
+                <div class="card-body">
+
+                    <p>@answer.Text</p>
+
+                    <p>
+                        <b>Автор:</b> @answer.AuthorName
+                    </p>
+
+                    <p>
+                        <b>Дата:</b> @answer.CreateData
+                    </p>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <h2 class="mt-4">Добавить ответ</h2>
+
+    <EditForm Model="answerModel"
+              FormName="AnswerForm"
+              OnValidSubmit="SaveAnswer">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="form-group m-2">
+
+            <InputTextArea @bind-Value="answerModel.Text"
+                           class="form-control" />
+
+            <ValidationMessage For="() => answerModel.Text" />
+
+        </div>
+
+        <button class="btn btn-primary m-2" type="submit">
+            Отправить
+        </button>
+
+    </EditForm>
+
+    <a class="btn btn-secondary m-2" href="/">
+        Назад
+    </a>
+}
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    Question? question;
+
+    Answer answerModel = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        question = await data.GetQuestionAsync(Id);
+    }
+
+    async Task SaveAnswer()
+    {
+        var state = await AuthenticationStateProvider
+            .GetAuthenticationStateAsync();
+
+        answerModel.QuestionId = Id;
+
+        answerModel.AuthorName = state.User.Identity?.Name;
+
+        await data.SaveAnswerAsync(answerModel);
+
+        answerModel = new();
+
+        question = await data.GetQuestionAsync(Id);
+    }
+}

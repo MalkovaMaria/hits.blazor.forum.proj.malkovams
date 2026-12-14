@@ -1,0 +1,28 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace TodoServerApp.Data
+{
+    public class Answer
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "Введите ответ")]
+        public string? Text { get; set; }
+
+        public DateTime? CreateData { get; set; }
+
+        public string? AuthorName { get; set; }
+
+        public string? AuthorId { get; set; }
+        public int QuestionId { get; set; }
+
+        public Question? Question { get; set; }
+
+        public ModerationStatus ModerationStatus { get; set; }
+    = ModerationStatus.Pending;
+
+        public string? ModeratorId { get; set; }
+
+        public DateTime? ModeratedAt { get; set; }
+    }
+}

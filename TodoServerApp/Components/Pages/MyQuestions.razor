@@ -1,0 +1,127 @@
+﻿@page "/myquestions"
+@rendermode InteractiveServer
+
+@inject IDataService data
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager navigate
+@inject IJSRuntime JS
+
+@attribute [Authorize]
+
+<PageTitle>Мои вопросы</PageTitle>
+
+<h1>Мои вопросы</h1>
+
+<div class="container">
+
+    @if (questions == null)
+    {
+        <p>Загрузка...</p>
+    }
+    else if (!questions.Any())
+    {
+        <div class="empty-questions">
+            <h4>У вас пока нет вопросов</h4>
+            <p>Задайте свой первый вопрос!</p>
+            <button class="btn btn-primary"
+                    @onclick="AddQuestion">
+                Задать вопрос
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="my-questions-grid">
+
+            @foreach (var question in questions)
+            {
+                <div class="card">
+
+                    <div class="card-header">
+                        <b>@question.Title</b>
+                    </div>
+
+                    <div class="card-body">
+
+                        <p>@question.Description</p>
+
+                        <p>
+                            <b>Категория:</b> @question.Category
+                        </p>
+
+                        <p>
+                            <b>Ответов:</b> @question.Answers.Count
+                        </p>
+
+                    </div>
+
+                    <div class="card-footer">
+
+                        <a class="btn btn-primary"
+                           href="@($"questions/{question.Id}")">
+                            Открыть
+                        </a>
+
+                        <a class="btn btn-secondary"
+                           href="@($"questions/edit/{question.Id}")">
+                            Изменить
+                        </a>
+
+                        <button class="btn btn-danger"
+                                @onclick="async () => await DeleteQuestion(question.Id)">
+                            Удалить
+                        </button>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
+
+@code {
+    IEnumerable<Question>? questions;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadQuestions();
+    }
+
+    async Task LoadQuestions()
+    {
+        var state = await AuthenticationStateProvider
+            .GetAuthenticationStateAsync();
+
+        var userId = state.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        var allQuestions = await data.GetAllAsync();
+
+        questions = allQuestions
+            .Where(x => x.AuthorId == userId)
+            .ToList();
+    }
+
+    void AddQuestion()
+    {
+        navigate.NavigateTo("questions/add");
+    }
+
+    async Task DeleteQuestion(int id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Вы действительно хотите удалить этот вопрос?"
+        );
+
+        if (!confirmed)
+            return;
+
+        await data.DeleteAsync(id);
+
+        await LoadQuestions();
+    }
+}

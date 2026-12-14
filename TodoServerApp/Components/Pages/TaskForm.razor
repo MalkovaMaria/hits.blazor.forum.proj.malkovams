@@ -1,0 +1,143 @@
+﻿@page "/questions/add"
+@page "/questions/edit/{Id:int}"
+
+@inject IDataService data
+@inject NavigationManager navigate
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@attribute [Authorize]
+
+<PageTitle>Новый вопрос</PageTitle>
+
+@if (QuestionItem != null)
+{
+    <EditForm Model="QuestionItem"
+              FormName="QuestionForm"
+              OnValidSubmit="ValidSubmit">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <h2>Новый вопрос</h2>
+
+        <InputNumber @bind-Value="QuestionItem.Id" hidden />
+
+        <div class="form-group d-flex justify-content-between m-2">
+
+            <label class="col-form-label col-3">
+                Заголовок
+            </label>
+
+            <InputText @bind-Value="QuestionItem.Title"
+                       class="form-control" />
+
+            <ValidationMessage For="() => QuestionItem.Title" />
+
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+
+            <label class="col-form-label col-3">
+                Описание
+            </label>
+
+            <InputTextArea @bind-Value="QuestionItem.Description"
+                           class="form-control" />
+
+            <ValidationMessage For="() => QuestionItem.Description" />
+
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+
+            <label class="col-form-label col-3">
+                Категория
+            </label>
+
+            <InputSelect @bind-Value="QuestionItem.Category"
+                         class="form-control">
+
+                <option value="Программирование">
+                    Программирование
+                </option>
+
+                <option value="Blazor">
+                    Blazor
+                </option>
+
+                <option value="C#">
+                    C#
+                </option>
+
+                <option value="Другое">
+                    Другое
+                </option>
+
+            </InputSelect>
+
+        </div>
+
+        <div class="btn-group">
+
+            <button class="btn btn-primary m-2" type="submit">
+                Сохранить
+            </button>
+
+            <a class="btn btn-primary m-2" href="/">
+                Отмена
+            </a>
+
+        </div>
+
+    </EditForm>
+}
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    Question? QuestionItem { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        if (QuestionItem == null)
+        {
+            QuestionItem = new();
+
+            if (Id != 0)
+            {
+                var src = await data.GetQuestionAsync(Id);
+
+                QuestionItem.Id = src.Id;
+                QuestionItem.Title = src.Title;
+                QuestionItem.Description = src.Description;
+                QuestionItem.Category = src.Category;
+                QuestionItem.CreateData = src.CreateData;
+                QuestionItem.AuthorId = src.AuthorId;
+                QuestionItem.AuthorName = src.AuthorName;
+            }
+        }
+    }
+
+    async Task ValidSubmit()
+    {
+        var state = await AuthenticationStateProvider
+            .GetAuthenticationStateAsync();
+
+        if (QuestionItem!.Id == 0)
+        {
+            QuestionItem.AuthorId = state.User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            QuestionItem.AuthorName = state.User.Identity?.Name;
+        }
+
+        await data.SaveAsync(QuestionItem);
+
+        navigate.NavigateTo("/");
+    }
+}
