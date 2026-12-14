@@ -120,6 +120,8 @@ else
         if (string.IsNullOrEmpty(userId))
             return;
 
+        QuestionItem.AuthorName = state.User.Identity?.Name;
+
         await data.SaveAsync(QuestionItem, userId);
 
         navigate.NavigateTo("/myquestions");

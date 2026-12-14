@@ -51,11 +51,33 @@ namespace TodoServerApp
 
             var app = builder.Build();
 
+
+            // Создание роли модератора и назначение её пользователю
             using (var scope = app.Services.CreateScope())
             {
-                var userManager = scope.ServiceProvider
+                var serviceProvider = scope.ServiceProvider;
+
+                var roleManager = serviceProvider
+                    .GetRequiredService<RoleManager<IdentityRole>>();
+
+                var userManager = serviceProvider
                     .GetRequiredService<UserManager<ApplicationUser>>();
 
+                // Сначала создаём роль
+                if (!await roleManager.RoleExistsAsync("Moderator"))
+                {
+                    var roleResult = await roleManager.CreateAsync(
+                        new IdentityRole("Moderator"));
+
+                    if (!roleResult.Succeeded)
+                    {
+                        throw new Exception(
+                            "Не удалось создать роль Moderator: " +
+                            string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+                    }
+                }
+
+                // Затем находим пользователя и назначаем роль
                 var moderatorEmail = app.Configuration["ModeratorEmail"];
 
                 if (!string.IsNullOrWhiteSpace(moderatorEmail))
@@ -65,21 +87,19 @@ namespace TodoServerApp
                     if (user != null &&
                         !await userManager.IsInRoleAsync(user, "Moderator"))
                     {
-                        await userManager.AddToRoleAsync(user, "Moderator");
+                        var result = await userManager.AddToRoleAsync(
+                            user, "Moderator");
+
+                        if (!result.Succeeded)
+                        {
+                            throw new Exception(
+                                "Не удалось назначить роль модератора: " +
+                                string.Join(", ", result.Errors.Select(e => e.Description)));
+                        }
                     }
                 }
             }
 
-            using (var scope = app.Services.CreateScope())
-            {
-                var roleManager = scope.ServiceProvider
-                    .GetRequiredService<RoleManager<IdentityRole>>();
-
-                if (!await roleManager.RoleExistsAsync("Moderator"))
-                {
-                    await roleManager.CreateAsync(new IdentityRole("Moderator"));
-                }
-            }
 
             using (var scope = app.Services.CreateScope())
             {

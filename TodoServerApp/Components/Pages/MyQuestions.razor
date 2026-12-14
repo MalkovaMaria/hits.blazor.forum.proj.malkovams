@@ -38,7 +38,10 @@ else
                     <p>@question.Description</p>
                     <p><b>Тема:</b> @question.Category?.Name</p>
                     <p><b>Ответов:</b> @question.Answers.Count</p>
-                    <p><b>Статус:</b> @question.ModerationStatus</p>
+                    <p>
+                        <b>Статус:</b>
+                        @GetStatusText(question.ModerationStatus)
+                    </p>
                 </div>
 
                 <div class="card-footer">
@@ -78,6 +81,17 @@ else
             System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
         await LoadQuestions();
+    }
+
+    private string GetStatusText(ModerationStatus status)
+    {
+        return status switch
+        {
+            ModerationStatus.Pending => "На проверке",
+            ModerationStatus.Approved => "Одобрено",
+            ModerationStatus.Rejected => "Отклонено",
+            _ => "Неизвестный статус"
+        };
     }
 
     private async Task LoadQuestions()

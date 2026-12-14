@@ -7,9 +7,11 @@ namespace TodoServerApp.Data
         public int Id { get; set; }
 
         [Required(ErrorMessage = "Введите заголовок")]
+        [StringLength(150, ErrorMessage = "Заголовок не должен превышать 150 символов")]
         public string? Title { get; set; }
 
         [Required(ErrorMessage = "Введите описание")]
+        [StringLength(5000, ErrorMessage = "Описание не должно превышать 5000 символов")]
         public string? Description { get; set; }
 
         public int CategoryId { get; set; }

@@ -127,3 +127,14 @@
         overflow-y: auto;
     }
 }
+
+.bi-shield-check-nav-menu {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-right: 0.75rem;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Cpath d='M8 0 1.5 2.5v4.2c0 4.1 2.8 7.3 6.5 9.3 3.7-2 6.5-5.2 6.5-9.3V2.5L8 0zm3.3 5.7-3.8 4-2-2 1-1 1 1 2.8-3 1 1z'/%3E%3C/svg%3E");
+}
