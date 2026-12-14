@@ -9,7 +9,11 @@
 
 <PageTitle>Новый вопрос</PageTitle>
 
-@if (QuestionItem != null)
+@if (QuestionItem == null)
+{
+    <p>Загрузка...</p>
+}
+else
 {
     <EditForm Model="QuestionItem"
               FormName="QuestionForm"
@@ -18,91 +22,61 @@
         <DataAnnotationsValidator />
         <ValidationSummary />
 
-        <h2>Новый вопрос</h2>
+        <h2>@(Id == 0 ? "Новый вопрос" : "Изменить вопрос")</h2>
 
-        <InputNumber @bind-Value="QuestionItem.Id" hidden />
-
-        <div class="form-group d-flex justify-content-between m-2">
-
-            <label class="col-form-label col-3">
-                Заголовок
-            </label>
-
+        <div class="form-group m-2">
+            <label>Заголовок</label>
             <InputText @bind-Value="QuestionItem.Title"
                        class="form-control" />
-
             <ValidationMessage For="() => QuestionItem.Title" />
-
         </div>
 
-        <div class="form-group d-flex justify-content-between m-2">
-
-            <label class="col-form-label col-3">
-                Описание
-            </label>
-
+        <div class="form-group m-2">
+            <label>Описание</label>
             <InputTextArea @bind-Value="QuestionItem.Description"
                            class="form-control" />
-
             <ValidationMessage For="() => QuestionItem.Description" />
-
         </div>
 
-        <div class="form-group d-flex justify-content-between m-2">
+        <div class="form-group m-2">
+            <label>Тема форума</label>
 
-            <label class="col-form-label col-3">
-                Категория
-            </label>
+            <InputSelect @bind-Value="QuestionItem.CategoryId"
+                         class="form-select">
+                <option value="0">Выберите тему</option>
 
-            <InputSelect @bind-Value="QuestionItem.Category"
-                         class="form-control">
-
-                <option value="Программирование">
-                    Программирование
-                </option>
-
-                <option value="Blazor">
-                    Blazor
-                </option>
-
-                <option value="C#">
-                    C#
-                </option>
-
-                <option value="Другое">
-                    Другое
-                </option>
-
+                @foreach (var category in categories)
+                {
+                    <option value="@category.Id">
+                        @category.Name
+                    </option>
+                }
             </InputSelect>
-
         </div>
 
-        <div class="btn-group">
+        <button class="btn btn-primary m-2" type="submit">
+            Сохранить
+        </button>
 
-            <button class="btn btn-primary m-2" type="submit">
-                Сохранить
-            </button>
-
-            <a class="btn btn-primary m-2" href="/">
-                Отмена
-            </a>
-
-        </div>
+        <a class="btn btn-secondary m-2" href="/">
+            Отмена
+        </a>
 
     </EditForm>
 }
 
 @code {
-
     [Parameter]
     public int Id { get; set; }
 
     [SupplyParameterFromForm]
-    Question? QuestionItem { get; set; }
+    private Question? QuestionItem { get; set; }
+
+    private List<Category> categories = new();
 
     protected override async Task OnInitializedAsync()
     {
-        await base.OnInitializedAsync();
+        categories = await data.GetCategoriesAsync();
 
         if (QuestionItem == null)
         {
@@ -110,34 +84,44 @@
 
             if (Id != 0)
             {
-                var src = await data.GetQuestionAsync(Id);
+                var state = await AuthenticationStateProvider
+                    .GetAuthenticationStateAsync();
 
-                QuestionItem.Id = src.Id;
-                QuestionItem.Title = src.Title;
-                QuestionItem.Description = src.Description;
-                QuestionItem.Category = src.Category;
-                QuestionItem.CreateData = src.CreateData;
-                QuestionItem.AuthorId = src.AuthorId;
-                QuestionItem.AuthorName = src.AuthorName;
+                var userId = state.User.FindFirst(
+                    System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                var source = await data.GetQuestionForEditAsync(Id, userId!);
+
+                if (source == null)
+                {
+                    navigate.NavigateTo("/");
+                    return;
+                }
+
+                QuestionItem.Id = source.Id;
+                QuestionItem.Title = source.Title;
+                QuestionItem.Description = source.Description;
+                QuestionItem.CategoryId = source.CategoryId;
             }
         }
     }
 
-    async Task ValidSubmit()
+    private async Task ValidSubmit()
     {
+        if (QuestionItem == null || QuestionItem.CategoryId == 0)
+            return;
+
         var state = await AuthenticationStateProvider
             .GetAuthenticationStateAsync();
 
-        if (QuestionItem!.Id == 0)
-        {
-            QuestionItem.AuthorId = state.User.FindFirst(
-                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var userId = state.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
-            QuestionItem.AuthorName = state.User.Identity?.Name;
-        }
+        if (string.IsNullOrEmpty(userId))
+            return;
 
-        await data.SaveAsync(QuestionItem);
+        await data.SaveAsync(QuestionItem, userId);
 
-        navigate.NavigateTo("/");
+        navigate.NavigateTo("/myquestions");
     }
 }

@@ -12,62 +12,57 @@
 
 @if (question == null)
 {
-    <p>Загрузка...</p>
+    <p>Вопрос не найден или ещё не одобрен модератором.</p>
 }
 else
 {
     <div class="card">
-
         <div class="card-header">
             <b>@question.Title</b>
         </div>
 
         <div class="card-body">
-
             <p>@question.Description</p>
+            <p><b>Тема:</b> @question.Category?.Name</p>
+            <p><b>Автор:</b> @question.AuthorName</p>
+            <p><b>Дата:</b> @question.CreateData</p>
+            <p><b>Рейтинг:</b> @question.Votes.Sum(v => v.Value)</p>
 
-            <p>
-                <b>Тема:</b> @question.Category
-            </p>
+            <button class="btn btn-outline-success btn-sm"
+                    @onclick="() => VoteQuestion(1)">
+                👍
+            </button>
 
-            <p>
-                <b>Автор:</b> @question.AuthorName
-            </p>
-
-            <p>
-                <b>Дата:</b> @question.CreateData
-            </p>
-
+            <button class="btn btn-outline-danger btn-sm"
+                    @onclick="() => VoteQuestion(-1)">
+                👎
+            </button>
         </div>
-
     </div>
 
     <h2 class="mt-4">Ответы</h2>
 
-    <div class="card-group">
+    @foreach (var answer in question.Answers)
+    {
+        <div class="card m-2">
+            <div class="card-body">
+                <p>@answer.Text</p>
+                <p><b>Автор:</b> @answer.AuthorName</p>
+                <p><b>Дата:</b> @answer.CreateData</p>
+                <p><b>Рейтинг:</b> @answer.Votes.Sum(v => v.Value)</p>
 
-        @foreach (var answer in question.Answers)
-        {
-            <div class="card">
+                <button class="btn btn-outline-success btn-sm"
+                        @onclick="() => VoteAnswer(answer.Id, 1)">
+                    👍
+                </button>
 
-                <div class="card-body">
-
-                    <p>@answer.Text</p>
-
-                    <p>
-                        <b>Автор:</b> @answer.AuthorName
-                    </p>
-
-                    <p>
-                        <b>Дата:</b> @answer.CreateData
-                    </p>
-
-                </div>
-
+                <button class="btn btn-outline-danger btn-sm"
+                        @onclick="() => VoteAnswer(answer.Id, -1)">
+                    👎
+                </button>
             </div>
-        }
-
-    </div>
+        </div>
+    }
 
     <h2 class="mt-4">Добавить ответ</h2>
 
@@ -79,18 +74,15 @@ else
         <ValidationSummary />
 
         <div class="form-group m-2">
-
             <InputTextArea @bind-Value="answerModel.Text"
                            class="form-control" />
 
             <ValidationMessage For="() => answerModel.Text" />
-
         </div>
 
         <button class="btn btn-primary m-2" type="submit">
-            Отправить
+            Отправить на проверку
         </button>
-
     </EditForm>
 
     <a class="btn btn-secondary m-2" href="/">
@@ -99,31 +91,59 @@ else
 }
 
 @code {
-
     [Parameter]
     public int Id { get; set; }
 
-    Question? question;
-
-    Answer answerModel = new();
+    private Question? question;
+    private Answer answerModel = new();
+    private string? currentUserId;
 
     protected override async Task OnParametersSetAsync()
-    {
-        question = await data.GetQuestionAsync(Id);
-    }
-
-    async Task SaveAnswer()
     {
         var state = await AuthenticationStateProvider
             .GetAuthenticationStateAsync();
 
+        currentUserId = state.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        question = await data.GetQuestionAsync(Id);
+    }
+
+    private async Task SaveAnswer()
+    {
+        if (string.IsNullOrEmpty(currentUserId))
+            return;
+
         answerModel.QuestionId = Id;
+
+        var state = await AuthenticationStateProvider
+            .GetAuthenticationStateAsync();
 
         answerModel.AuthorName = state.User.Identity?.Name;
 
-        await data.SaveAnswerAsync(answerModel);
+        await data.SaveAnswerAsync(answerModel, currentUserId);
 
         answerModel = new();
+
+        question = await data.GetQuestionAsync(Id);
+    }
+
+    private async Task VoteQuestion(int value)
+    {
+        if (string.IsNullOrEmpty(currentUserId))
+            return;
+
+        await data.VoteQuestionAsync(Id, currentUserId, value);
+
+        question = await data.GetQuestionAsync(Id);
+    }
+
+    private async Task VoteAnswer(int answerId, int value)
+    {
+        if (string.IsNullOrEmpty(currentUserId))
+            return;
+
+        await data.VoteAnswerAsync(answerId, currentUserId, value);
 
         question = await data.GetQuestionAsync(Id);
     }

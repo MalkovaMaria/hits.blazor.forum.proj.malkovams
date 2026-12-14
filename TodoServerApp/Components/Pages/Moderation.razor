@@ -1,5 +1,128 @@
-﻿<h3>Moderation</h3>
+﻿@page "/moderation"
+@rendermode InteractiveServer
+
+@inject IDataService data
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@attribute [Authorize(Roles = "Moderator")]
+
+<PageTitle>Модерация</PageTitle>
+
+<h1>Модерация публикаций</h1>
+
+<h2>Вопросы на проверке</h2>
+
+@if (pendingQuestions == null)
+{
+    <p>Загрузка...</p>
+}
+else if (!pendingQuestions.Any())
+{
+    <p>Нет вопросов на проверке.</p>
+}
+else
+{
+    @foreach (var question in pendingQuestions)
+    {
+        <div class="card m-2">
+            <div class="card-header">
+                @question.Title
+            </div>
+
+            <div class="card-body">
+                <p>@question.Description</p>
+                <p>Автор: @question.AuthorName</p>
+                <p>Тема: @question.Category?.Name</p>
+
+                <button class="btn btn-success"
+                        @onclick="() => ModerateQuestion(question.Id, ModerationStatus.Approved)">
+                    Одобрить
+                </button>
+
+                <button class="btn btn-danger"
+                        @onclick="() => ModerateQuestion(question.Id, ModerationStatus.Rejected)">
+                    Отклонить
+                </button>
+            </div>
+        </div>
+    }
+}
+
+<h2 class="mt-4">Ответы на проверке</h2>
+
+@if (pendingAnswers == null)
+{
+    <p>Загрузка...</p>
+}
+else if (!pendingAnswers.Any())
+{
+    <p>Нет ответов на проверке.</p>
+}
+else
+{
+    @foreach (var answer in pendingAnswers)
+    {
+        <div class="card m-2">
+            <div class="card-body">
+                <p>@answer.Text</p>
+                <p>Автор: @answer.AuthorName</p>
+                <p>Вопрос: @answer.Question?.Title</p>
+
+                <button class="btn btn-success"
+                        @onclick="() => ModerateAnswer(answer.Id, ModerationStatus.Approved)">
+                    Одобрить
+                </button>
+
+                <button class="btn btn-danger"
+                        @onclick="() => ModerateAnswer(answer.Id, ModerationStatus.Rejected)">
+                    Отклонить
+                </button>
+            </div>
+        </div>
+    }
+}
 
 @code {
+    private List<Question>? pendingQuestions;
+    private List<Answer>? pendingAnswers;
+    private string? moderatorId;
 
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider
+            .GetAuthenticationStateAsync();
+
+        moderatorId = state.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        pendingQuestions = await data.GetPendingQuestionsAsync();
+        pendingAnswers = await data.GetPendingAnswersAsync();
+    }
+
+    private async Task ModerateQuestion(
+        int id, ModerationStatus status)
+    {
+        if (moderatorId == null)
+            return;
+
+        await data.ModerateQuestionAsync(id, moderatorId, status);
+
+        await LoadData();
+    }
+
+    private async Task ModerateAnswer(
+        int id, ModerationStatus status)
+    {
+        if (moderatorId == null)
+            return;
+
+        await data.ModerateAnswerAsync(id, moderatorId, status);
+
+        await LoadData();
+    }
 }

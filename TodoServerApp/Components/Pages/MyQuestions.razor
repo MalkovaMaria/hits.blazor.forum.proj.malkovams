@@ -12,115 +12,98 @@
 
 <h1>Мои вопросы</h1>
 
-<div class="container">
+@if (questions == null)
+{
+    <p>Загрузка...</p>
+}
+else if (!questions.Any())
+{
+    <p>У вас пока нет вопросов.</p>
 
-    @if (questions == null)
-    {
-        <p>Загрузка...</p>
-    }
-    else if (!questions.Any())
-    {
-        <div class="empty-questions">
-            <h4>У вас пока нет вопросов</h4>
-            <p>Задайте свой первый вопрос!</p>
-            <button class="btn btn-primary"
-                    @onclick="AddQuestion">
-                Задать вопрос
-            </button>
-        </div>
-    }
-    else
-    {
-        <div class="my-questions-grid">
+    <button class="btn btn-primary" @onclick="AddQuestion">
+        Задать вопрос
+    </button>
+}
+else
+{
+    <div class="card-group">
+        @foreach (var question in questions)
+        {
+            <div class="card m-2">
+                <div class="card-header">
+                    <b>@question.Title</b>
+                </div>
 
-            @foreach (var question in questions)
-            {
-                <div class="card">
+                <div class="card-body">
+                    <p>@question.Description</p>
+                    <p><b>Тема:</b> @question.Category?.Name</p>
+                    <p><b>Ответов:</b> @question.Answers.Count</p>
+                    <p><b>Статус:</b> @question.ModerationStatus</p>
+                </div>
 
-                    <div class="card-header">
-                        <b>@question.Title</b>
-                    </div>
-
-                    <div class="card-body">
-
-                        <p>@question.Description</p>
-
-                        <p>
-                            <b>Категория:</b> @question.Category
-                        </p>
-
-                        <p>
-                            <b>Ответов:</b> @question.Answers.Count
-                        </p>
-
-                    </div>
-
-                    <div class="card-footer">
-
+                <div class="card-footer">
+                    @if (question.ModerationStatus == ModerationStatus.Approved)
+                    {
                         <a class="btn btn-primary"
                            href="@($"questions/{question.Id}")">
                             Открыть
                         </a>
+                    }
 
-                        <a class="btn btn-secondary"
-                           href="@($"questions/edit/{question.Id}")">
-                            Изменить
-                        </a>
+                    <a class="btn btn-secondary"
+                       href="@($"questions/edit/{question.Id}")">
+                        Изменить
+                    </a>
 
-                        <button class="btn btn-danger"
-                                @onclick="async () => await DeleteQuestion(question.Id)">
-                            Удалить
-                        </button>
-
-                    </div>
-
+                    <button class="btn btn-danger"
+                            @onclick="() => DeleteQuestion(question.Id)">
+                        Удалить
+                    </button>
                 </div>
-            }
-
-        </div>
-    }
-
-</div>
+            </div>
+        }
+    </div>
+}
 
 @code {
-    IEnumerable<Question>? questions;
+    private List<Question>? questions;
+    private string? currentUserId;
 
     protected override async Task OnInitializedAsync()
-    {
-        await LoadQuestions();
-    }
-
-    async Task LoadQuestions()
     {
         var state = await AuthenticationStateProvider
             .GetAuthenticationStateAsync();
 
-        var userId = state.User.FindFirst(
+        currentUserId = state.User.FindFirst(
             System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
-        var allQuestions = await data.GetAllAsync();
-
-        questions = allQuestions
-            .Where(x => x.AuthorId == userId)
-            .ToList();
+        await LoadQuestions();
     }
 
-    void AddQuestion()
+    private async Task LoadQuestions()
     {
-        navigate.NavigateTo("questions/add");
+        if (string.IsNullOrEmpty(currentUserId))
+            return;
+
+        questions = await data.GetMyQuestionsAsync(currentUserId);
     }
 
-    async Task DeleteQuestion(int id)
+    private void AddQuestion()
+    {
+        navigate.NavigateTo("/questions/add");
+    }
+
+    private async Task DeleteQuestion(int id)
     {
         bool confirmed = await JS.InvokeAsync<bool>(
             "confirm",
-            "Вы действительно хотите удалить этот вопрос?"
+            "Удалить этот вопрос?"
         );
 
-        if (!confirmed)
+        if (!confirmed || string.IsNullOrEmpty(currentUserId))
             return;
 
-        await data.DeleteAsync(id);
+        await data.DeleteAsync(id, currentUserId);
 
         await LoadQuestions();
     }

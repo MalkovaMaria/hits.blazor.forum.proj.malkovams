@@ -14,12 +14,15 @@ namespace TodoServerApp.Data
         public string? AuthorName { get; set; }
 
         public string? AuthorId { get; set; }
+
         public int QuestionId { get; set; }
 
         public Question? Question { get; set; }
 
+        public List<AnswerVote> Votes { get; set; } = new();
+
         public ModerationStatus ModerationStatus { get; set; }
-    = ModerationStatus.Pending;
+            = ModerationStatus.Pending;
 
         public string? ModeratorId { get; set; }
 

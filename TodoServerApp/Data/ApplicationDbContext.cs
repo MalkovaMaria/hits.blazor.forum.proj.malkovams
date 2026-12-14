@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using TodoServerApp.Data;
 
 namespace TodoServerApp.Data
 {
@@ -8,9 +7,9 @@ namespace TodoServerApp.Data
         DbContextOptions<ApplicationDbContext> options)
         : IdentityDbContext<ApplicationUser>(options)
     {
-        public virtual DbSet<Question> Questions { get; set; }
+        public DbSet<Question> Questions { get; set; }
 
-        public virtual DbSet<Answer> Answers { get; set; }
+        public DbSet<Answer> Answers { get; set; }
 
         public DbSet<Category> Categories { get; set; }
 
@@ -28,12 +27,30 @@ namespace TodoServerApp.Data
                 .HasForeignKey(a => a.QuestionId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            builder.Entity<Question>()
+                .HasOne(q => q.Category)
+                .WithMany(c => c.Questions)
+                .HasForeignKey(q => q.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<QuestionVote>()
-                .HasIndex(x => new { x.QuestionId, x.UserId })
+                .HasOne(v => v.Question)
+                .WithMany(q => q.Votes)
+                .HasForeignKey(v => v.QuestionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<AnswerVote>()
+                .HasOne(v => v.Answer)
+                .WithMany(a => a.Votes)
+                .HasForeignKey(v => v.AnswerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<QuestionVote>()
+                .HasIndex(v => new { v.QuestionId, v.UserId })
                 .IsUnique();
 
             builder.Entity<AnswerVote>()
-                .HasIndex(x => new { x.AnswerId, x.UserId })
+                .HasIndex(v => new { v.AnswerId, v.UserId })
                 .IsUnique();
         }
     }

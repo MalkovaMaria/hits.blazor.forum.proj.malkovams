@@ -24,8 +24,10 @@ namespace TodoServerApp.Data
 
         public List<Answer> Answers { get; set; } = new();
 
+        public List<QuestionVote> Votes { get; set; } = new();
+
         public ModerationStatus ModerationStatus { get; set; }
-    = ModerationStatus.Pending;
+            = ModerationStatus.Pending;
 
         public string? ModeratorId { get; set; }
 

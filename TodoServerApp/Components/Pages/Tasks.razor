@@ -4,10 +4,11 @@
 @inject IDataService data
 @inject NavigationManager navigate
 @inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IJSRuntime JS
 
 @attribute [Authorize]
 
-<PageTitle>Вопросы</PageTitle>
+<PageTitle>Все вопросы</PageTitle>
 
 <h1>Все вопросы</h1>
 
@@ -19,77 +20,78 @@
     }
     else
     {
-        <div class="btn-group m-2">
+        <div class="m-2">
             <button class="btn btn-primary" @onclick="AddQuestion">
                 Новый вопрос
             </button>
         </div>
 
-        <div class="card-group">
+        @if (!questions.Any())
+        {
+            <p>Пока нет опубликованных вопросов.</p>
+        }
+        else
+        {
+            <div class="card-group">
+                @foreach (var question in questions)
+                {
+                    <div class="card m-2">
 
-            @foreach (var question in questions)
-            {
-                <div class="card">
+                        <div class="card-header">
+                            <b>@question.Title</b>
+                        </div>
 
-                    <div class="card-header">
-                        <b>@question.Title</b>
-                    </div>
+                        <div class="card-body">
+                            <p>@question.Description</p>
+                            <p><b>Тема:</b> @question.Category?.Name</p>
+                            <p><b>Автор:</b> @question.AuthorName</p>
+                            <p><b>Дата:</b> @question.CreateData</p>
+                            <p><b>Ответов:</b> @question.Answers.Count</p>
+                            <p>
+                                <b>Рейтинг:</b>
+                                @question.Votes.Sum(v => v.Value)
+                            </p>
 
-                    <div class="card-body">
+                            <button class="btn btn-outline-success btn-sm"
+                                    @onclick="() => VoteQuestion(question.Id, 1)">
+                                👍
+                            </button>
 
-                        <p>@question.Description</p>
+                            <button class="btn btn-outline-danger btn-sm"
+                                    @onclick="() => VoteQuestion(question.Id, -1)">
+                                👎
+                            </button>
+                        </div>
 
-                        <p>
-                            <b>Тема:</b> @question.Category
-                        </p>
-
-                        <p>
-                            <b>Автор:</b> @question.AuthorName
-                        </p>
-
-                        <p>
-                            <b>Дата:</b> @question.CreateData
-                        </p>
-
-                        <p>
-                            <b>Ответов:</b> @question.Answers.Count
-                        </p>
-
-                    </div>
-
-                    <div class="card-footer">
-
-                        <a class="btn btn-primary"
-                           href="questions/@question.Id">
-                            Открыть
-                        </a>
-
-                        @if (question.AuthorId == currentUserId)
-                        {
-                            <a class="btn btn-secondary"
-                               href="questions/edit/@question.Id">
-                                Изменить
+                        <div class="card-footer">
+                            <a class="btn btn-primary"
+                               href="@($"questions/{question.Id}")">
+                                Открыть
                             </a>
 
-                            <button class="btn btn-danger"
-                                    @onclick="async () => await DeleteQuestion(question.Id)">
-                                Удалить
-                            </button>
-                        }
+                            @if (question.AuthorId == currentUserId)
+                            {
+                                <a class="btn btn-secondary"
+                                   href="@($"questions/edit/{question.Id}")">
+                                    Изменить
+                                </a>
 
+                                <button class="btn btn-danger"
+                                        @onclick="() => DeleteQuestion(question.Id)">
+                                    Удалить
+                                </button>
+                            }
+                        </div>
                     </div>
-
-                </div>
-            }
-
-        </div>
+                }
+            </div>
+        }
     }
 </div>
 
 @code {
-    IEnumerable<Question>? questions;
-
-    string? currentUserId;
+    private List<Question>? questions;
+    private string? currentUserId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -99,18 +101,36 @@
         currentUserId = state.User.FindFirst(
             System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
-        questions = await data.GetAllAsync();
+        questions = (await data.GetAllAsync()).ToList();
     }
 
-    void AddQuestion()
+    private void AddQuestion()
     {
-        navigate.NavigateTo("questions/add");
+        navigate.NavigateTo("/questions/add");
     }
 
-    async Task DeleteQuestion(int id)
+    private async Task DeleteQuestion(int id)
     {
-        await data.DeleteAsync(id);
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Вы действительно хотите удалить вопрос?"
+        );
 
-        questions = await data.GetAllAsync();
+        if (!confirmed || string.IsNullOrEmpty(currentUserId))
+            return;
+
+        await data.DeleteAsync(id, currentUserId);
+
+        questions = (await data.GetAllAsync()).ToList();
+    }
+
+    private async Task VoteQuestion(int id, int value)
+    {
+        if (string.IsNullOrEmpty(currentUserId))
+            return;
+
+        await data.VoteQuestionAsync(id, currentUserId, value);
+
+        questions = (await data.GetAllAsync()).ToList();
     }
 }

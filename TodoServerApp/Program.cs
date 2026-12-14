@@ -6,12 +6,13 @@ using TodoServerApp.Components.Account;
 using TodoServerApp.Data;
 using TodoServerApp.Data.Interfaces;
 using TodoServerApp.Data.Services;
+using System.Threading.Tasks;
 
 namespace TodoServerApp
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -36,15 +37,69 @@ namespace TodoServerApp
                 options.UseSqlServer(connectionString));
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = false)
-                .AddEntityFrameworkStores<ApplicationDbContext>()
-                .AddSignInManager()
-                .AddDefaultTokenProviders();
+            builder.Services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.SignIn.RequireConfirmedAccount = false;
+            })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
 
             builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
             builder.Services.AddScoped<IDataService, MSSQLDataService>();
 
             var app = builder.Build();
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var userManager = scope.ServiceProvider
+                    .GetRequiredService<UserManager<ApplicationUser>>();
+
+                var moderatorEmail = app.Configuration["ModeratorEmail"];
+
+                if (!string.IsNullOrWhiteSpace(moderatorEmail))
+                {
+                    var user = await userManager.FindByEmailAsync(moderatorEmail);
+
+                    if (user != null &&
+                        !await userManager.IsInRoleAsync(user, "Moderator"))
+                    {
+                        await userManager.AddToRoleAsync(user, "Moderator");
+                    }
+                }
+            }
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var roleManager = scope.ServiceProvider
+                    .GetRequiredService<RoleManager<IdentityRole>>();
+
+                if (!await roleManager.RoleExistsAsync("Moderator"))
+                {
+                    await roleManager.CreateAsync(new IdentityRole("Moderator"));
+                }
+            }
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider
+                    .GetRequiredService<ApplicationDbContext>();
+
+                if (!db.Categories.Any())
+                {
+                    db.Categories.AddRange(
+                        new Category { Name = "Программирование" },
+                        new Category { Name = "C#" },
+                        new Category { Name = "Blazor" },
+                        new Category { Name = "Базы данных" },
+                        new Category { Name = "Веб-разработка" },
+                        new Category { Name = "Другое" }
+                    );
+
+                    db.SaveChanges();
+                }
+            }
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
@@ -61,6 +116,10 @@ namespace TodoServerApp
             app.UseHttpsRedirection();
 
             app.UseStaticFiles();
+
+            app.UseAuthentication();
+            app.UseAuthorization();
+
             app.UseAntiforgery();
 
             app.MapRazorComponents<App>()

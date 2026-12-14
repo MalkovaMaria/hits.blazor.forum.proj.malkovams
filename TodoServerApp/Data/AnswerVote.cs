@@ -10,7 +10,5 @@ public class AnswerVote
 
     public string UserId { get; set; } = "";
 
-    public ApplicationUser? User { get; set; }
-
     public int Value { get; set; }
 }
