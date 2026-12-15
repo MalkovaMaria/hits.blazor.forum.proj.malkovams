@@ -23,7 +23,7 @@ else
 
         <div class="card-body">
             <p>@question.Description</p>
-            <p><b>Тема:</b> @question.Category?.Name</p>
+            <p><b>Категория:</b> @question.Category?.Name</p>
             <p><b>Автор:</b> @question.AuthorName</p>
             <p><b>Дата:</b> @question.CreateData</p>
             <p><b>Рейтинг:</b> @question.Votes.Sum(v => v.Value)</p>

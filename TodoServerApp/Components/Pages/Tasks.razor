@@ -12,6 +12,24 @@
 
 <h1>Все вопросы</h1>
 
+<div class="mb-3">
+    <label class="form-label">Выберите категорию:</label>
+
+    <select class="form-select"
+            style="max-width: 350px;"
+            @bind="selectedCategoryId">
+
+        <option value="0">Все категории</option>
+
+        @foreach (var category in categories)
+        {
+            <option value="@category.Id">
+                @category.Name
+            </option>
+        }
+    </select>
+</div>
+
 <div class="container">
 
     @if (questions == null)
@@ -33,7 +51,9 @@
         else
         {
             <div class="card-group">
-                @foreach (var question in questions)
+                @foreach (var question in questions.Where(q =>
+                        selectedCategoryId == 0 ||
+                        q.CategoryId == selectedCategoryId))
                 {
                     <div class="card m-2">
 
@@ -43,7 +63,7 @@
 
                         <div class="card-body">
                             <p>@question.Description</p>
-                            <p><b>Тема:</b> @question.Category?.Name</p>
+                            <p><b>Категория:</b> @question.Category?.Name</p>
                             <p><b>Автор:</b> @question.AuthorName</p>
                             <p><b>Дата:</b> @question.CreateData</p>
                             <p><b>Ответов:</b> @question.Answers.Count</p>
@@ -101,6 +121,7 @@
         currentUserId = state.User.FindFirst(
             System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
+        categories = await data.GetCategoriesAsync();
         questions = (await data.GetAllAsync()).ToList();
     }
 
@@ -133,4 +154,6 @@
 
         questions = (await data.GetAllAsync()).ToList();
     }
+    private List<Category> categories = new();
+    private int selectedCategoryId = 0;
 }

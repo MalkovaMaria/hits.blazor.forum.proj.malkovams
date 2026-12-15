@@ -8,12 +8,12 @@ a, .btn-link {
 
 .btn-primary {
     color: #fff;
-    background-color: #245caa;
-    border-color: #1e4f94;
+    background-color: #1b6ec2;
+    border-color: #1861ac;
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
 .content {
@@ -48,104 +48,4 @@ h1:focus {
 
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
-}
-
-.card-header {
-    background-color: #f0f4fa;
-}
-
-.card-footer {
-    background-color: #f8f9fb;
-}
-
-.card {
-    border-color: #d7dfeb;
-}
-
-.card-group {
-    margin-top: 10px;
-}
-
-
-/* Лавандовая цветовая тема */
-
-:root {
-    --bs-primary: #9278D8;
-    --bs-primary-rgb: 146, 120, 216;
-    --bs-link-color: #8065C5;
-    --bs-link-hover-color: #6047A5;
-}
-
-body {
-    background-color: #ffffff;
-    color: #212529;
-}
-
-.btn-primary {
-    background-color: #9278D8;
-    border-color: #9278D8;
-    color: #ffffff;
-}
-
-    .btn-primary:hover {
-        background-color: #8065C5;
-        border-color: #8065C5;
-    }
-
-a {
-    color: #8065C5;
-}
-
-    a:hover {
-        color: #6047A5;
-    }
-
-/* Лавандовая цветовая тема */
-
-:root {
-    --bs-primary: #9278D8;
-    --bs-primary-rgb: 146, 120, 216;
-    --bs-link-color: #8065C5;
-    --bs-link-hover-color: #6047A5;
-}
-
-body {
-    background-color: #ffffff;
-    color: #212529;
-}
-
-.btn-primary {
-    background-color: #9278D8;
-    border-color: #9278D8;
-    color: #ffffff;
-}
-
-    .btn-primary:hover {
-        background-color: #8065C5;
-        border-color: #8065C5;
-    }
-
-a {
-    color: #8065C5;
-}
-
-    a:hover {
-        color: #6047A5;
-    }
-
-
-.card {
-    box-shadow: none;
-    border-radius: 0.375rem;
-    transition: none;
-}
-
-    .card:hover {
-        transform: none;
-        box-shadow: none;
-    }
-
-.btn,
-.nav-link {
-    transition: none !important;
 }

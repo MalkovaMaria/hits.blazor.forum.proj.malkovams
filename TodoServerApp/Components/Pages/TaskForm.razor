@@ -22,6 +22,8 @@ else
         <DataAnnotationsValidator />
         <ValidationSummary />
 
+        <input type="hidden" @bind="QuestionItem.Id" />
+
         <h2>@(Id == 0 ? "Новый вопрос" : "Изменить вопрос")</h2>
 
         <div class="form-group m-2">
@@ -39,11 +41,11 @@ else
         </div>
 
         <div class="form-group m-2">
-            <label>Тема форума</label>
+            <label>Категория</label>
 
             <InputSelect @bind-Value="QuestionItem.CategoryId"
                          class="form-select">
-                <option value="0">Выберите тему</option>
+                <option value="0">Выберите категорию</option>
 
                 @foreach (var category in categories)
                 {
@@ -106,6 +108,7 @@ else
         }
     }
 
+
     private async Task ValidSubmit()
     {
         if (QuestionItem == null || QuestionItem.CategoryId == 0)
@@ -120,10 +123,19 @@ else
         if (string.IsNullOrEmpty(userId))
             return;
 
-        QuestionItem.AuthorName = state.User.Identity?.Name;
+        if (Id > 0)
+        {
+            QuestionItem.Id = Id;
+        }
+
+        if (Id == 0)
+        {
+            QuestionItem.AuthorName = state.User.Identity?.Name;
+        }
 
         await data.SaveAsync(QuestionItem, userId);
 
         navigate.NavigateTo("/myquestions");
     }
+
 }

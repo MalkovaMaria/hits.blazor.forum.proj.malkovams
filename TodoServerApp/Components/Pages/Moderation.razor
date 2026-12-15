@@ -32,7 +32,7 @@ else
             <div class="card-body">
                 <p>@question.Description</p>
                 <p>Автор: @question.AuthorName</p>
-                <p>Тема: @question.Category?.Name</p>
+                <p>Категория: @question.Category?.Name</p>
 
                 <button class="btn btn-success"
                         @onclick="() => ModerateQuestion(question.Id, ModerationStatus.Approved)">
