@@ -10,7 +10,7 @@
 
         Task SaveAsync(Question question, string userId);
 
-        Task DeleteAsync(int id, string userId);
+        Task DeleteAsync(int id, string userId, bool isModerator = false);
 
         Task SaveAnswerAsync(Answer answer, string userId);
 
@@ -31,5 +31,19 @@
             int id, string moderatorId, ModerationStatus status);
 
         Task<List<Question>> GetMyQuestionsAsync(string userId);
+
+        Task SuggestCategoryAsync(
+        string name,
+        string userId,
+        string? authorName);
+
+        Task<List<CategorySuggestion>> GetPendingCategorySuggestionsAsync();
+
+        Task ModerateCategorySuggestionAsync(
+            int id,
+            string moderatorId,
+            ModerationStatus status);
+
+        Task CreateCategoryAsync(string name);
     }
 }

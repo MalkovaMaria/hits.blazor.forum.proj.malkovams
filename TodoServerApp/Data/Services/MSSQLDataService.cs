@@ -24,7 +24,7 @@ namespace TodoServerApp.Data.Services
                 .Include(q => q.Category)
                 .Include(q => q.Votes)
                 .Include(q => q.Answers.Where(
-                    a => a.ModerationStatus == ModerationStatus.Approved))
+                    a => a.ModerationStatus != ModerationStatus.Rejected))
                 .ThenInclude(a => a.Votes)
                 .FirstOrDefaultAsync(q =>
                     q.Id == id &&
@@ -70,16 +70,22 @@ namespace TodoServerApp.Data.Services
             await context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id, string userId)
+        public async Task DeleteAsync(
+        int id,
+        string userId,
+        bool isModerator = false)
         {
             var question = await context.Questions
-                .FirstOrDefaultAsync(q =>
-                    q.Id == id && q.AuthorId == userId);
+                .FirstOrDefaultAsync(q => q.Id == id);
 
             if (question == null)
+                throw new InvalidOperationException("Вопрос не найден.");
+
+            if (!isModerator && question.AuthorId != userId)
                 throw new UnauthorizedAccessException();
 
             context.Questions.Remove(question);
+
             await context.SaveChangesAsync();
         }
 
@@ -242,6 +248,120 @@ namespace TodoServerApp.Data.Services
                 .Where(q => q.AuthorId == userId)
                 .OrderByDescending(q => q.CreateData)
                 .ToListAsync();
+        }
+
+        public async Task SuggestCategoryAsync(
+    string name,
+    string userId,
+    string? authorName)
+        {
+            name = name.Trim();
+
+            if (string.IsNullOrWhiteSpace(name))
+                throw new InvalidOperationException(
+                    "Название категории не может быть пустым.");
+
+            bool categoryExists = await context.Categories
+                .AnyAsync(c => c.Name.ToLower() == name.ToLower());
+
+            if (categoryExists)
+                throw new InvalidOperationException(
+                    "Такая категория уже существует.");
+
+            bool suggestionExists = await context.CategorySuggestions
+                .AnyAsync(c =>
+                    c.Name.ToLower() == name.ToLower() &&
+                    c.ModerationStatus == ModerationStatus.Pending);
+
+            if (suggestionExists)
+                throw new InvalidOperationException(
+                    "Такая категория уже отправлена на проверку.");
+
+            context.CategorySuggestions.Add(new CategorySuggestion
+            {
+                Name = name,
+                UserId = userId,
+                AuthorName = authorName,
+                CreatedAt = DateTime.Now,
+                ModerationStatus = ModerationStatus.Pending
+            });
+
+            await context.SaveChangesAsync();
+        }
+
+
+        public async Task<List<CategorySuggestion>>
+            GetPendingCategorySuggestionsAsync()
+        {
+            return await context.CategorySuggestions
+                .Where(c => c.ModerationStatus == ModerationStatus.Pending)
+                .OrderBy(c => c.CreatedAt)
+                .ToListAsync();
+        }
+
+
+        public async Task ModerateCategorySuggestionAsync(
+            int id,
+            string moderatorId,
+            ModerationStatus status)
+        {
+            if (status != ModerationStatus.Approved &&
+                status != ModerationStatus.Rejected)
+            {
+                throw new ArgumentException("Недопустимый статус.");
+            }
+
+            var suggestion = await context.CategorySuggestions
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (suggestion == null)
+                throw new InvalidOperationException(
+                    "Предложение категории не найдено.");
+
+            if (status == ModerationStatus.Approved)
+            {
+                bool categoryExists = await context.Categories
+                    .AnyAsync(c =>
+                        c.Name.ToLower() == suggestion.Name.ToLower());
+
+                if (!categoryExists)
+                {
+                    context.Categories.Add(new Category
+                    {
+                        Name = suggestion.Name
+                    });
+                }
+            }
+
+            suggestion.ModerationStatus = status;
+            suggestion.ModeratorId = moderatorId;
+            suggestion.ModeratedAt = DateTime.Now;
+
+            await context.SaveChangesAsync();
+        }
+
+
+        public async Task CreateCategoryAsync(string name)
+        {
+            name = name.Trim();
+
+            if (string.IsNullOrWhiteSpace(name))
+                throw new InvalidOperationException(
+                    "Введите название категории.");
+
+            bool categoryExists = await context.Categories
+                .AnyAsync(c => c.Name.ToLower() == name.ToLower());
+
+            if (categoryExists)
+                throw new InvalidOperationException(
+                    "Такая категория уже существует.");
+
+            context.Categories.Add(new Category
+            {
+                Name = name
+            });
+
+            await context.SaveChangesAsync();
         }
     }
 }

@@ -17,6 +17,8 @@ namespace TodoServerApp.Data
 
         public DbSet<AnswerVote> AnswerVotes { get; set; }
 
+        public DbSet<CategorySuggestion> CategorySuggestions { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
