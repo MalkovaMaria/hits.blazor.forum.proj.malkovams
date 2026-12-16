@@ -45,5 +45,7 @@
             ModerationStatus status);
 
         Task CreateCategoryAsync(string name);
+
+        Task<List<Question>> GetAllQuestionsForModerationAsync();
     }
 }

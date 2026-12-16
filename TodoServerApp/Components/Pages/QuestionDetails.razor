@@ -3,6 +3,8 @@
 
 @inject IDataService data
 @inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager navigate
+@inject IJSRuntime JS
 
 @attribute [Authorize]
 
@@ -28,40 +30,79 @@ else
             <p><b>Дата:</b> @question.CreateData</p>
             <p><b>Рейтинг:</b> @question.Votes.Sum(v => v.Value)</p>
 
-            <button class="btn btn-outline-success btn-sm"
-                    @onclick="() => VoteQuestion(1)">
-                ↑
-            </button>
+            <div class="mt-2">
+                <button class="btn btn-primary btn-sm me-2"
+                        @onclick="() => VoteQuestion(1)">
+                    ⌃
+                </button>
 
-            <button class="btn btn-outline-danger btn-sm"
-                    @onclick="() => VoteQuestion(-1)">
-                ↓
-            </button>
+                <button class="btn btn-primary btn-sm"
+                        @onclick="() => VoteQuestion(-1)">
+                    ⌄
+                </button>
+            </div>
+
+            @if (question.AuthorId == currentUserId)
+            {
+                <a class="btn btn-secondary m-1"
+                   href="@($"questions/edit/{question.Id}")">
+                    Изменить
+                </a>
+
+                <button class="btn btn-danger m-1"
+                        @onclick="DeleteQuestion">
+                    Удалить
+                </button>
+            }
         </div>
     </div>
 
     <h2 class="mt-4">Ответы</h2>
 
-    @foreach (var answer in question.Answers)
+    @if (!question.Answers.Any())
     {
-        <div class="card m-2">
-            <div class="card-body">
-                <p>@answer.Text</p>
-                <p><b>Автор:</b> @answer.AuthorName</p>
-                <p><b>Дата:</b> @answer.CreateData</p>
-                <p><b>Рейтинг:</b> @answer.Votes.Sum(v => v.Value)</p>
+        <p>Пока нет ответов.</p>
+    }
+    else
+    {
+        @foreach (var answer in question.Answers)
+        {
+            <div class="card m-2">
+                <div class="card-body">
 
-                <button class="btn btn-outline-success btn-sm"
-                        @onclick="() => VoteAnswer(answer.Id, 1)">
-                    ↑
-                </button>
+                    @if (answer.ModerationStatus == ModerationStatus.Pending)
+                    {
+                        <div class="alert alert-warning">
+                            Непроверенный ответ
+                        </div>
+                    }
+                    else if (answer.ModerationStatus == ModerationStatus.Approved)
+                    {
+                        <div class="alert alert-success">
+                            <span class="fw-bold">✓ Проверенный ответ</span>
+                        </div>
+                    }
 
-                <button class="btn btn-outline-danger btn-sm"
-                        @onclick="() => VoteAnswer(answer.Id, -1)">
-                    ↓
-                </button>
+                    <p>@answer.Text</p>
+                    <p><b>Автор:</b> @answer.AuthorName</p>
+                    <p><b>Дата:</b> @answer.CreateData</p>
+                    <p><b>Рейтинг:</b> @answer.Votes.Sum(v => v.Value)</p>
+
+                    @if (answer.ModerationStatus == ModerationStatus.Approved)
+                    {
+                        <button class="btn btn-primary btn-sm me-2"
+                                @onclick="() => VoteAnswer(answer.Id, 1)">
+                            ⌃
+                        </button>
+
+                        <button class="btn btn-primary btn-sm"
+                                @onclick="() => VoteAnswer(answer.Id, -1)">
+                            ⌄
+                        </button>
+                    }
+                </div>
             </div>
-        </div>
+        }
     }
 
     <h2 class="mt-4">Добавить ответ</h2>
@@ -90,6 +131,13 @@ else
     </a>
 }
 
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert alert-info mt-3">
+        @message
+    </div>
+}
+
 @code {
     [Parameter]
     public int Id { get; set; }
@@ -97,6 +145,7 @@ else
     private Question? question;
     private Answer answerModel = new();
     private string? currentUserId;
+    private string? message;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -125,6 +174,8 @@ else
 
         answerModel = new();
 
+        message = "Ответ отправлен на проверку модератору.";
+
         question = await data.GetQuestionAsync(Id);
     }
 
@@ -146,5 +197,23 @@ else
         await data.VoteAnswerAsync(answerId, currentUserId, value);
 
         question = await data.GetQuestionAsync(Id);
+    }
+
+    private async Task DeleteQuestion()
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Удалить этот вопрос?"
+        );
+
+        if (!confirmed || string.IsNullOrEmpty(currentUserId))
+            return;
+
+        if (question == null)
+            return;
+
+        await data.DeleteAsync(question.Id, currentUserId);
+
+        navigate.NavigateTo("/");
     }
 }

@@ -82,6 +82,46 @@ else
     }
 }
 
+<h2 class="mt-4">Предложения категорий</h2>
+
+@if (pendingCategories == null)
+{
+    <p>Загрузка...</p>
+}
+else if (!pendingCategories.Any())
+{
+    <p>Нет предложенных категорий.</p>
+}
+else
+{
+    @foreach (var category in pendingCategories)
+    {
+        <div class="card m-2">
+            <div class="card-body">
+
+                <h5>@category.Name</h5>
+
+                <p>Автор: @category.AuthorName</p>
+
+                <button class="btn btn-success"
+                        @onclick="() => ModerateCategory(
+                        category.Id,
+                                            ModerationStatus.Approved)">
+            Одобрить
+        </button>
+
+        <button class="btn btn-danger"
+                @onclick="() => ModerateCategory(
+                                            category.Id,
+                                            ModerationStatus.Rejected)">
+            Отклонить
+        </button>
+
+    </div>
+</div>
+    }
+}
+
 @code {
     private List<Question>? pendingQuestions;
     private List<Answer>? pendingAnswers;
@@ -102,6 +142,8 @@ else
     {
         pendingQuestions = await data.GetPendingQuestionsAsync();
         pendingAnswers = await data.GetPendingAnswersAsync();
+        pendingCategories =
+        await data.GetPendingCategorySuggestionsAsync();
     }
 
     private async Task ModerateQuestion(
@@ -122,6 +164,24 @@ else
             return;
 
         await data.ModerateAnswerAsync(id, moderatorId, status);
+
+        await LoadData();
+    }
+
+    private List<CategorySuggestion>? pendingCategories;
+
+    private async Task ModerateCategory(
+    int id,
+    ModerationStatus status)
+    {
+        if (moderatorId == null)
+            return;
+
+        await data.ModerateCategorySuggestionAsync(
+            id,
+            moderatorId,
+            status
+        );
 
         await LoadData();
     }

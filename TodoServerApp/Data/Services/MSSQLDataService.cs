@@ -17,10 +17,10 @@ namespace TodoServerApp.Data.Services
                 .OrderByDescending(q => q.CreateData)
                 .ToListAsync();
         }
-
         public async Task<Question?> GetQuestionAsync(int id)
         {
             return await context.Questions
+                .AsNoTracking()
                 .Include(q => q.Category)
                 .Include(q => q.Votes)
                 .Include(q => q.Answers.Where(
@@ -243,17 +243,19 @@ namespace TodoServerApp.Data.Services
         public async Task<List<Question>> GetMyQuestionsAsync(string userId)
         {
             return await context.Questions
+                .AsNoTracking()
                 .Include(q => q.Category)
-                .Include(q => q.Answers)
+                .Include(q => q.Answers.Where(
+                    a => a.ModerationStatus != ModerationStatus.Rejected))
                 .Where(q => q.AuthorId == userId)
                 .OrderByDescending(q => q.CreateData)
                 .ToListAsync();
         }
 
         public async Task SuggestCategoryAsync(
-    string name,
-    string userId,
-    string? authorName)
+        string name,
+        string userId,
+        string? authorName)
         {
             name = name.Trim();
 
@@ -362,6 +364,14 @@ namespace TodoServerApp.Data.Services
             });
 
             await context.SaveChangesAsync();
+        }
+
+        public async Task<List<Question>> GetAllQuestionsForModerationAsync()
+        {
+            return await context.Questions
+                .Include(q => q.Category)
+                .OrderByDescending(q => q.CreateData)
+                .ToListAsync();
         }
     }
 }

@@ -92,7 +92,13 @@ else
                 var userId = state.User.FindFirst(
                     System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
-                var source = await data.GetQuestionForEditAsync(Id, userId!);
+                if (string.IsNullOrEmpty(userId))
+                {
+                    navigate.NavigateTo("/Account/Login");
+                    return;
+                }
+
+                var source = await data.GetQuestionForEditAsync(Id, userId);
 
                 if (source == null)
                 {

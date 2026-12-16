@@ -4,13 +4,57 @@
 @inject IDataService data
 @inject NavigationManager navigate
 @inject AuthenticationStateProvider AuthenticationStateProvider
-@inject IJSRuntime JS
 
 @attribute [Authorize]
 
 <PageTitle>Все вопросы</PageTitle>
 
 <h1>Все вопросы</h1>
+
+<div class="mb-3">
+    <button class="btn btn-outline-primary"
+            @onclick="ShowCategoryForm">
+        Предложить категорию
+    </button>
+</div>
+
+@if (showCategoryForm)
+{
+    <div class="card p-3 mb-3" style="max-width: 450px;">
+
+        <h5>Предложить новую категорию</h5>
+
+        <EditForm Model="categorySuggestion"
+                  OnValidSubmit="SuggestCategory">
+
+            <DataAnnotationsValidator />
+
+            <InputText @bind-Value="categorySuggestion.Name"
+                       class="form-control mb-2"
+                       placeholder="Название категории" />
+
+            <ValidationMessage For="() => categorySuggestion.Name" />
+
+            <button type="submit" class="btn btn-primary">
+                Отправить
+            </button>
+
+            <button type="button"
+                    class="btn btn-secondary"
+                    @onclick="ShowCategoryForm">
+                Отмена
+            </button>
+
+        </EditForm>
+
+    </div>
+}
+@if (!string.IsNullOrEmpty(categoryMessage))
+{
+    <div class="alert alert-success">
+        @categoryMessage
+    </div>
+}
 
 <div class="mb-3">
     <label class="form-label">Выберите категорию:</label>
@@ -74,12 +118,12 @@
 
                             <button class="btn btn-outline-success btn-sm"
                                     @onclick="() => VoteQuestion(question.Id, 1)">
-                                ↑
+                                ⌃
                             </button>
 
                             <button class="btn btn-outline-danger btn-sm"
                                     @onclick="() => VoteQuestion(question.Id, -1)">
-                                ↓
+                                ⌄
                             </button>
                         </div>
 
@@ -88,18 +132,11 @@
                                href="@($"questions/{question.Id}")">
                                 Открыть
                             </a>
-
                             @if (question.AuthorId == currentUserId)
                             {
-                                <a class="btn btn-secondary"
-                                   href="@($"questions/edit/{question.Id}")">
-                                    Изменить
-                                </a>
-
-                                <button class="btn btn-danger"
-                                        @onclick="() => DeleteQuestion(question.Id)">
-                                    Удалить
-                                </button>
+                                <span class="badge bg-secondary ms-2">
+                                    Мой вопрос
+                                </span>
                             }
                         </div>
                     </div>
@@ -130,21 +167,6 @@
         navigate.NavigateTo("/questions/add");
     }
 
-    private async Task DeleteQuestion(int id)
-    {
-        bool confirmed = await JS.InvokeAsync<bool>(
-            "confirm",
-            "Вы действительно хотите удалить вопрос?"
-        );
-
-        if (!confirmed || string.IsNullOrEmpty(currentUserId))
-            return;
-
-        await data.DeleteAsync(id, currentUserId);
-
-        questions = (await data.GetAllAsync()).ToList();
-    }
-
     private async Task VoteQuestion(int id, int value)
     {
         if (string.IsNullOrEmpty(currentUserId))
@@ -156,4 +178,34 @@
     }
     private List<Category> categories = new();
     private int selectedCategoryId = 0;
+
+    private bool showCategoryForm = false;
+
+    private CategorySuggestion categorySuggestion = new();
+
+    private string? categoryMessage;
+
+    private void ShowCategoryForm()
+    {
+        showCategoryForm = !showCategoryForm;
+    }
+
+    private async Task SuggestCategory()
+    {
+        var state = await AuthenticationStateProvider
+        .GetAuthenticationStateAsync();
+
+        await data.SuggestCategoryAsync(
+            categorySuggestion.Name,
+            currentUserId ?? "",
+            state.User.Identity?.Name
+        );
+
+        categoryMessage = "Предложение отправлено модератору.";
+
+        categorySuggestion = new();
+
+        showCategoryForm = false;
+    }
+
 }
